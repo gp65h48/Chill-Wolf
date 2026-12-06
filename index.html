@@ -77,8 +77,8 @@
   <!-- 參數設定區：已完成新 Google 雲端 API 與官方帳號 ID 綁定 -->
   <!-- ================================================================== -->
   <script>
-    // 【步驟 3 再填】完成 LINE Developers 設定後，將取得的 LIFF ID 填在這裡
-    const LIFF_ID = "請填入你的_LIFF_ID";
+    // 【已完成】已綁定您的閒狼小鋪 LIFF ID
+    const LIFF_ID = "2013022163-NHAHeUdv";
 
     // 【已完成】已綁定您的新 Google 雲端 Apps Script 網址
     const GAS_URL = "https://script.google.com/macros/s/AKfycbztzPvCm-U1udWcyVAAndQ53ac2P1U6PHZrbCoaExCFYK4F6zzIWwcevSdRIc1XpEI2/exec";
@@ -868,10 +868,27 @@
       return (m && m[2].length === 11) ? `https://www.youtube.com/embed/${m[2]}` : null;
     }
 
+    // 統一將各種日期格式（YYYY-MM-DD、YYYY/MM/DD 或試算表英文日期字串）轉為 YYYY-MM-DD
+    function normalizeDateStr(raw) {
+      if (!raw) return "";
+      const s = String(raw).trim();
+      const ymd = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (ymd) {
+        return `${ymd[1]}-${String(ymd[2]).padStart(2, "0")}-${String(ymd[3]).padStart(2, "0")}`;
+      }
+      // 相容被試算表轉成 "Sun Dec 06" 等無年份格式
+      const withYear = /^[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}$/.test(s) ? `${s} ${new Date().getFullYear()}` : s;
+      const d = new Date(withYear);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      return s.slice(0, 10);
+    }
+
     // 計算截止日期狀態
     function getDeadlineInfo(deadlineStr) {
       if (!deadlineStr) return null;
-      const clean = String(deadlineStr).slice(0, 10);
+      const clean = normalizeDateStr(deadlineStr);
       const parts = clean.split("-");
       if (parts.length !== 3) return null;
       const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
@@ -1125,7 +1142,7 @@
 
               ${item.deadline ? `
                 <div class="text-[11px] font-bold ${dl && dl.expired ? 'text-slate-400' : 'text-red-600'}">
-                  📅 截止日期：${escapeHtml(String(item.deadline).slice(0, 10))}
+                  📅 截止日期：${escapeHtml(normalizeDateStr(item.deadline))}
                 </div>
               ` : ""}
 
@@ -1513,7 +1530,7 @@
       document.getElementById("prodImg").value = p.imageUrl || "";
       document.getElementById("prodYt").value = p.ytUrl || "";
       document.getElementById("prodFormUrl").value = p.formUrl || "";
-      document.getElementById("prodDeadline").value = p.deadline ? String(p.deadline).slice(0, 10) : "";
+      document.getElementById("prodDeadline").value = normalizeDateStr(p.deadline);
       document.getElementById("prodPinned").checked = !!p.pinned;
       previewAdminImg(p.imageUrl || "");
       document.getElementById("adminModal").scrollTo({ top: 0, behavior: "smooth" });
