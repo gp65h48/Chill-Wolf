@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>閒狼小鋪｜官方微官網與會員中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand-yellow: #FACC15;
+      --brand-black: #0F172A;
+      --brand-green: #16A34A;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: var(--brand-black);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* TCG 等級徽章與流光特效 */
+    .rank-badge-N {
+      background: linear-gradient(135deg, #334155, #64748B);
+      border: 2px solid #CBD5E1;
+      color: #F8FAFC;
+    }
+    .rank-badge-R {
+      background: linear-gradient(135deg, #0369A1, #06B6D4);
+      border: 2px solid #67E8F9;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.45);
+    }
+    .rank-badge-SR {
+      background: linear-gradient(135deg, #6D28D9, #C026D3);
+      border: 2px solid #F0ABFC;
+      color: #FFFFFF;
+      box-shadow: 0 0 14px rgba(192, 38, 211, 0.55);
+    }
+    .rank-badge-SSR {
+      background: linear-gradient(135deg, #B45309, #FACC15, #F59E0B);
+      border: 2px solid #FEF08A;
+      color: #0F172A;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.7);
+    }
+    .rank-badge-UR {
+      background: linear-gradient(120deg, #EF4444, #FACC15, #22C55E, #3B82F6, #A855F7, #EC4899);
+      background-size: 250% 250%;
+      animation: urShimmer 3.5s ease infinite;
+      border: 2px solid #FFFFFF;
+      color: #FFFFFF;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.75), 0 0 10px rgba(236, 72, 153, 0.6);
+    }
+    @keyframes urShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* UR 會員卡外框微光 */
+    .card-glow-UR {
+      box-shadow: 0 10px 30px -5px rgba(250, 204, 21, 0.35), 0 0 0 2px #FACC15;
+    }
+    .card-glow-SSR {
+      box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.3), 0 0 0 2px #F59E0B;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- ================================================================== -->
+  <!-- 參數設定區：已完成新 Google 雲端 API 與官方帳號 ID 綁定 -->
+  <!-- ================================================================== -->
+  <script>
+    // 【步驟 3 再填】完成 LINE Developers 設定後，將取得的 LIFF ID 填在這裡
+    const LIFF_ID = "請填入你的_LIFF_ID";
+
+    // 【已完成】已綁定您的新 Google 雲端 Apps Script 網址
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbztzPvCm-U1udWcyVAAndQ53ac2P1U6PHZrbCoaExCFYK4F6zzIWwcevSdRIc1XpEI2/exec";
+
+    // 【已完成】閒狼小鋪 LINE 官方帳號 ID（支援一鍵回到對話框與私訊修改生日）
+    const LINE_OA_ID = "@755xbrua";
+  </script>
+
+  <!-- Toast 通知元件（取代 alert） -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] hidden max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-900 text-yellow-300 text-xs font-bold shadow-2xl border border-yellow-400/50 transition-all"></div>
+
+  <!-- 自訂確認視窗（取代 confirm） -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/70 z-[95] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+      <h4 id="confirmTitle" class="font-black text-base text-slate-900">確認操作</h4>
+      <p id="confirmMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex space-x-2">
+        <button id="confirmCancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">取消</button>
+        <button id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部品牌導覽列 -->
+  <header id="brandHeader" class="sticky top-0 z-30 shadow-md border-b-4" style="background-color: var(--brand-black); border-color: var(--brand-yellow);">
+    <div class="max-w-md mx-auto px-3.5 py-2.5 flex items-center justify-between">
+      <div class="flex items-center space-x-2.5 min-w-0">
+        <!-- 專屬圓框墨鏡狼 LOGO（優先讀取 ./logo.png，失敗自動顯示內建高解析向量圖） -->
+        <div class="w-11 h-11 rounded-full bg-white p-0.5 shrink-0 border-2 border-yellow-400 overflow-hidden flex items-center justify-center shadow">
+          <img id="brandLogoImg" src="./logo.png" alt="閒狼小鋪 LOGO" class="w-full h-full object-contain rounded-full"
+               onerror="this.style.display='none'; document.getElementById('brandLogoSvg').classList.remove('hidden');">
+          <svg id="brandLogoSvg" class="hidden w-10 h-10" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="56" fill="#FFFFFF" stroke="#0F172A" stroke-width="6"/>
+            <polygon points="34,54 30,22 50,40" fill="#0F172A"/>
+            <polygon points="86,54 90,22 70,40" fill="#0F172A"/>
+            <polygon points="37,49 35,29 47,41" fill="#FFFFFF"/>
+            <polygon points="83,49 85,29 73,41" fill="#FFFFFF"/>
+            <path d="M30,56 Q60,34 90,56 L96,68 L84,74 L76,90 L60,100 L44,90 L36,74 L24,68 Z" fill="#0F172A"/>
+            <path d="M36,56 Q60,40 84,56 L80,74 L60,88 L40,74 Z" fill="#FFFFFF"/>
+            <rect x="34" y="50" width="23" height="14" rx="4" fill="#0F172A"/>
+            <rect x="63" y="50" width="23" height="14" rx="4" fill="#0F172A"/>
+            <rect x="55" y="53" width="10" height="4" fill="#0F172A"/>
+            <line x1="39" y1="61" x2="47" y2="53" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="68" y1="61" x2="76" y2="53" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="55,68 65,68 60,74" fill="#0F172A"/>
+            <path d="M48,76 Q60,86 72,76" fill="none" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="uiStoreTitle" class="font-black text-base tracking-wide truncate" style="color: var(--brand-yellow);">閒狼小鋪</h1>
+          <p id="uiStoreSubtitle" class="text-[11px] text-slate-300 truncate">Chill-Wolf Store｜官方微官網</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-1.5 shrink-0">
+        <button onclick="openLineChat()" title="回到 LINE 對話框" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-xl shadow transition">
+          💬
+        </button>
+        <button onclick="openAdminModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-yellow-300 font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 transition">
+          ⚙️ 店長後台
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 預覽模式提示條（僅在未設定 GAS_URL 時顯示） -->
+  <div id="previewModeBanner" class="hidden bg-yellow-100 border-b border-yellow-300 text-slate-900 text-[11px] font-bold text-center py-1.5 px-3">
+    🧪 目前為「互動預覽模式」｜後台預設密碼：<code class="bg-white px-1.5 py-0.5 rounded border border-yellow-400">xianlang888</code>（所有操作皆可即時體驗）
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="max-w-md mx-auto px-3 pt-3">
+
+    <!-- ==================== 分頁 1：最新商品動態 ==================== -->
+    <section id="viewFeed" class="space-y-3.5">
+
+      <!-- 置頂活動橫幅與公告 -->
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-slate-900">
+        <img id="bannerImg" referrerpolicy="no-referrer" src="https://images.unsplash.com/photo-1613771404721-1f92d799e49f?auto=format&fit=crop&w=1000&q=80" alt="活動橫幅" class="w-full h-36 object-cover bg-slate-900"
+             onerror="this.src='https://placehold.co/800x300/0F172A/FACC15?text=Chill-Wolf+Store'">
+        <div class="px-3.5 py-2.5 flex items-center space-x-2 border-t-2 border-slate-900" style="background-color: var(--brand-yellow);">
+          <span class="text-sm shrink-0">📢</span>
+          <p id="bannerText" class="text-xs font-bold text-slate-900 leading-snug">歡迎來到閒狼小鋪！綁定生日領取 N 級會員卡，參加賽事解鎖專屬稱號與稀有度晉升！</p>
+        </div>
+      </div>
+
+      <!-- 迷你會員狀態條（快速跳轉會員中心） -->
+      <div onclick="switchMainTab('member')" class="cursor-pointer bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 flex items-center justify-between shadow border border-slate-800 active:scale-[0.99] transition">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <div id="miniRankBadge" class="w-9 h-9 rounded-full flex items-center justify-center font-black text-xs shrink-0 rank-badge-N">N</div>
+          <div class="min-w-0">
+            <div class="flex items-center space-x-1.5">
+              <span id="miniUserName" class="font-bold text-xs truncate">訪客玩家</span>
+              <span id="miniActiveTitle" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-400 text-slate-900 truncate max-w-[130px]"></span>
+            </div>
+            <p id="miniBirthdayHint" class="text-[11px] text-slate-400 truncate">點擊查看會員卡・設定專屬稱號</p>
+          </div>
+        </div>
+        <span class="text-xs font-bold text-yellow-400 shrink-0 ml-2">會員卡 →</span>
+      </div>
+
+      <!-- 分類篩選器 -->
+      <div id="categoryTabs" class="flex space-x-2 overflow-x-auto no-scrollbar py-0.5">
+        <button onclick="filterCategory('全部')" data-cat="全部" class="cat-btn bg-slate-900 text-yellow-400 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border-2 border-slate-900">🔥 全部動態</button>
+        <button onclick="filterCategory('我的關注')" data-cat="我的關注" class="cat-btn bg-white text-slate-700 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border border-slate-300">⭐ 我的關注</button>
+        <button onclick="filterCategory('卡牌預購')" data-cat="卡牌預購" class="cat-btn bg-white text-slate-700 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border border-slate-300">🃏 卡牌預購</button>
+        <button onclick="filterCategory('3D列印/周邊')" data-cat="3D列印/周邊" class="cat-btn bg-white text-slate-700 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border border-slate-300">🖨️ 3D列印/周邊</button>
+        <button onclick="filterCategory('賽事與活動')" data-cat="賽事與活動" class="cat-btn bg-white text-slate-700 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border border-slate-300">🏆 賽事與活動</button>
+      </div>
+
+      <!-- 載入中 -->
+      <div id="loadingSpinner" class="text-center py-10 hidden">
+        <div class="inline-block w-8 h-8 border-4 border-slate-900 border-t-yellow-400 rounded-full animate-spin"></div>
+        <p class="text-xs font-bold text-slate-500 mt-2">正在同步閒狼小鋪最新資訊...</p>
+      </div>
+
+      <!-- 商品貼文列表 -->
+      <div id="productFeed" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== 分頁 2：相關連結 (Lit.Link) ==================== -->
+    <section id="viewLinks" class="hidden space-y-4">
+      <div class="bg-slate-900 rounded-2xl p-5 text-center border-2 border-yellow-400 shadow-lg space-y-2">
+        <div class="w-16 h-16 mx-auto rounded-full bg-white p-1 border-2 border-yellow-400 overflow-hidden flex items-center justify-center">
+          <img id="linksLogoImg" src="./logo.png" alt="LOGO" class="w-full h-full object-contain rounded-full"
+               onerror="this.style.display='none'; document.getElementById('linksLogoFallback').classList.remove('hidden');">
+          <span id="linksLogoFallback" class="hidden text-3xl">🐺</span>
+        </div>
+        <h2 id="linksStoreTitle" class="font-black text-lg text-yellow-400">閒狼小鋪｜傳送門</h2>
+        <p class="text-xs text-slate-300">所有官方賣場、賽事報名、社群與門市導航都在這裡！</p>
+      </div>
+
+      <div id="linksContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 分頁 3：會員中心（N~UR 等級 + 稱號展示 + 生日鎖定） ==================== -->
+    <section id="viewMember" class="hidden space-y-4">
+
+      <!-- 專屬 TCG 稀有度會員卡 -->
+      <div id="memberCardBox" class="bg-slate-900 rounded-3xl p-5 text-white shadow-xl border-2 border-yellow-400 space-y-4 transition-all">
+        <!-- 上半部：等級圓章 + 姓名 + 展示中稱號 -->
+        <div class="flex items-center space-x-4">
+          <div class="relative shrink-0">
+            <div id="memberRankEmblem" class="w-16 h-16 rounded-full flex flex-col items-center justify-center font-black text-2xl tracking-tight rank-badge-N">
+              N
+            </div>
+            <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-slate-950 text-yellow-300 text-[9px] font-black px-2 py-0.5 rounded-full border border-yellow-400/70 whitespace-nowrap">
+              RANK
+            </span>
+          </div>
+
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span id="memberCardRankLabel" class="inline-block bg-yellow-400 text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                閒狼小鋪 N 級會員卡
+              </span>
+            </div>
+            <h2 id="memberDisplayName" class="font-black text-xl text-white truncate">訪客玩家</h2>
+            <!-- 展示中稱號（最多秀出一個） -->
+            <div id="memberDisplayedTitleWrap" class="hidden">
+              <span id="memberDisplayedTitleText" class="inline-flex items-center space-x-1 bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold px-2.5 py-0.5 rounded-lg">
+                <span>🏅</span><span></span>
+              </span>
+            </div>
+            <p id="memberUidText" class="text-[10px] text-slate-400 font-mono truncate">ID: guest_preview_001</p>
+          </div>
+        </div>
+
+        <!-- 會員生日狀態區塊 -->
+        <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">🎂 會員生日狀態</span>
+            <span id="birthdayStatusBadge" class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-yellow-400/20 text-yellow-300 border border-yellow-400/40">尚未綁定</span>
+          </div>
+          <p id="birthdayDisplayValue" class="font-black text-lg text-white">尚未登錄出生月日</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            ※ 首次綁定會員資料即自動獲得 <strong class="text-yellow-300">N 級會員資格</strong>；生日一經綁定即自動鎖定，如需更改請私訊閒狼小鋪由店長協助修改。
+          </p>
+          <button id="btnBindBirthday" onclick="openBirthdayModal()" class="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-black text-xs shadow transition">
+            🎂 立即綁定我的生日（開啟 N 級會員）
+          </button>
+          <button id="btnRequestBirthdayEdit" onclick="openLineChat('店長您好，我想申請修改會員生日')" class="hidden w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-yellow-300 font-bold text-xs border border-slate-600 transition">
+            🔒 生日已鎖定｜💬 私訊店長協助修改
+          </button>
+        </div>
+
+        <!-- 我的專屬稱號選擇器（最多擇一展示） -->
+        <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-yellow-300">🏅 我的專屬稱號（最多擇一展示）</span>
+            <span id="ownedTitleCount" class="text-[10px] text-slate-400">已擁有 0 個</span>
+          </div>
+          <div id="memberTitleSelector" class="flex flex-wrap gap-2">
+            <!-- JS 動態渲染 -->
+          </div>
+        </div>
+
+        <!-- 底部快捷統計 -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="switchMainTab('feed'); filterCategory('我的關注');" class="bg-slate-800/90 hover:bg-slate-800 rounded-2xl p-3 text-center border border-slate-700 transition">
+            <div class="text-[11px] text-slate-300 font-bold">⭐ 我關注的商品</div>
+            <div id="memberFollowCount" class="font-black text-xl text-yellow-400 mt-0.5">0</div>
+          </button>
+          <button onclick="switchMainTab('links')" class="bg-slate-800/90 hover:bg-slate-800 rounded-2xl p-3 text-center border border-slate-700 transition">
+            <div class="text-[11px] text-slate-300 font-bold">🔗 服務傳送門</div>
+            <div class="font-black text-sm text-emerald-400 mt-1.5">前往查看 →</div>
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 底部固定導覽列 -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-slate-900 shadow-lg">
+    <div class="max-w-md mx-auto grid grid-cols-3 text-center">
+      <button id="navFeed" onclick="switchMainTab('feed')" class="py-2.5 flex flex-col items-center justify-center bg-yellow-400 text-slate-900 font-black transition">
+        <span class="text-lg leading-none">🔥</span>
+        <span class="text-[11px] mt-1">最新商品</span>
+      </button>
+      <button id="navLinks" onclick="switchMainTab('links')" class="py-2.5 flex flex-col items-center justify-center text-slate-600 font-bold transition">
+        <span class="text-lg leading-none">🔗</span>
+        <span class="text-[11px] mt-1">相關連結</span>
+      </button>
+      <button id="navMember" onclick="switchMainTab('member')" class="py-2.5 flex flex-col items-center justify-center text-slate-600 font-bold transition">
+        <span class="text-lg leading-none">🎂</span>
+        <span class="text-[11px] mt-1">會員中心</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================================================================== -->
+  <!-- 彈窗 1：會員生日綁定（1~31 日大小月自動連動，綁定後即鎖定並給 N 級） -->
+  <!-- ================================================================== -->
+  <div id="birthdayModal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 class="font-black text-base text-slate-900">🎂 綁定會員生日</h3>
+        <button onclick="closeBirthdayModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="bg-yellow-50 border border-yellow-300 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
+        綁定後將立即開啟您的 <strong class="text-slate-900">N 級會員卡</strong>！為保障壽星福利，生日綁定後將<strong class="text-red-600">自動鎖定</strong>，僅能由店長從後台協助修改。
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">出生月份</label>
+          <select id="birthMonth" onchange="syncDaysDropdown('birthMonth','birthDay')" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">
+            <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+            <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+            <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+            <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">出生日期</label>
+          <select id="birthDay" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-bold"></select>
+        </div>
+      </div>
+      <button id="btnSubmitBirthday" onclick="submitBirthday()" class="w-full bg-slate-900 hover:bg-slate-800 text-yellow-400 font-black py-3 rounded-xl text-sm shadow transition">
+        確認綁定並領取 N 級會員
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- 彈窗 2：店長管理後台（未輸入密碼前完全隱藏所有功能） -->
+  <!-- ================================================================== -->
+  <div id="adminModal" class="fixed inset-0 bg-black/75 z-50 hidden overflow-y-auto p-3">
+    <div class="bg-white rounded-3xl max-w-md mx-auto my-4 shadow-2xl border-2 border-slate-900 overflow-hidden">
+      <!-- 後台標題 -->
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between border-b-4 border-yellow-400">
+        <div>
+          <h3 class="font-black text-base text-yellow-400">🛠️ 閒狼小鋪・店長管理後台</h3>
+          <p id="adminHeaderSub" class="text-[11px] text-slate-400">請先驗證店長權限以存取後台</p>
+        </div>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <!-- 密碼鎖定畫面（未驗證前只顯示這裡） -->
+      <div id="adminLockScreen" class="p-6 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-yellow-400 border-2 border-slate-900 flex items-center justify-center text-3xl shadow">
+          🔒
+        </div>
+        <div>
+          <h4 class="font-black text-lg text-slate-900">店長專屬管理區</h4>
+          <p class="text-xs text-slate-500 mt-1">請輸入管理密碼以解鎖商品、會員等級稱號與 UI 維護功能</p>
+        </div>
+        <div class="space-y-2">
+          <input type="password" id="adminPwdInput" onkeydown="if(event.key==='Enter') verifyAdminLogin()" placeholder="請輸入店長管理密碼" class="w-full border-2 border-slate-900 rounded-xl px-4 py-2.5 text-center text-sm font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400">
+          <p id="adminAuthError" class="hidden text-xs font-bold text-red-600"></p>
+        </div>
+        <button id="btnAdminLogin" onclick="verifyAdminLogin()" class="w-full bg-slate-900 hover:bg-slate-800 text-yellow-400 font-black py-3 rounded-xl text-sm shadow transition">
+          🔓 驗證並進入後台
+        </button>
+      </div>
+
+      <!-- 解鎖後的完整後台（未驗證前完全隱藏） -->
+      <div id="adminUnlockedArea" class="hidden p-4 space-y-4">
+        <!-- 頂部狀態與登出 -->
+        <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+          <span class="text-xs font-bold text-emerald-800">✅ 已解鎖店長權限 (v2.5)</span>
+          <button onclick="logoutAdmin()" class="text-[11px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">🔒 鎖定登出</button>
+        </div>
+
+        <!-- 5 大後台分頁 -->
+        <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+          <button onclick="switchAdminTab('products')" id="atab-products" class="admin-tab-btn py-2 rounded-lg bg-slate-900 text-yellow-400">➕ 商品</button>
+          <button onclick="switchAdminTab('members')" id="atab-members" class="admin-tab-btn py-2 rounded-lg text-slate-600">🏅 會員</button>
+          <button onclick="switchAdminTab('links')" id="atab-links" class="admin-tab-btn py-2 rounded-lg text-slate-600">🔗 連結</button>
+          <button onclick="switchAdminTab('ui')" id="atab-ui" class="admin-tab-btn py-2 rounded-lg text-slate-600">🎨 UI</button>
+          <button onclick="switchAdminTab('stats')" id="atab-stats" class="admin-tab-btn py-2 rounded-lg text-slate-600">📊 數據</button>
+        </div>
+
+        <!-- ================= 後台分頁 A：商品管理 ================= -->
+        <div id="apanel-products" class="space-y-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 id="prodFormTitle" class="font-black text-xs text-slate-900">➕ 發布最新商品貼文</h4>
+              <button id="btnCancelEditProd" onclick="resetProductForm()" class="hidden text-[11px] text-red-600 font-bold">取消編輯</button>
+            </div>
+            <input type="hidden" id="editProdId" value="">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">分類</label>
+                <select id="prodCat" class="w-full border rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                  <option value="卡牌預購">卡牌預購</option>
+                  <option value="3D列印/周邊">3D列印/周邊</option>
+                  <option value="賽事與活動">賽事與活動</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">⏰ 截止日期（選填）</label>
+                <input type="date" id="prodDeadline" class="w-full border rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+              </div>
+            </div>
+            <input type="text" id="prodTitle" placeholder="商品標題 / 貼文主旨（必填）" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+            <textarea id="prodDesc" rows="3" placeholder="價格、結單資訊、商品說明..." class="w-full border rounded-xl px-3 py-2 text-xs bg-white"></textarea>
+            <div>
+              <input type="url" id="prodImg" oninput="previewAdminImg(this.value)" placeholder="圖片網址（支援一般圖床 / Google 雲端分享連結）" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+              <div id="adminImgPreviewWrap" class="hidden mt-2 bg-white border rounded-xl p-2 text-center">
+                <img id="adminImgPreview" referrerpolicy="no-referrer" class="max-h-32 mx-auto rounded-lg object-contain">
+                <p id="adminImgStatus" class="text-[10px] mt-1 font-bold"></p>
+              </div>
+            </div>
+            <input type="url" id="prodYt" placeholder="YouTube 影片網址（支援一般網址或 Shorts，選填）" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+            <input type="url" id="prodFormUrl" placeholder="Google 表單下單連結（預填姓名設 LINE_USER 會自動帶入）" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+            <label class="flex items-center space-x-2 text-xs font-bold text-slate-800 pt-1">
+              <input type="checkbox" id="prodPinned" class="w-4 h-4 accent-slate-900">
+              <span>📌 設為置頂貼文（永遠排在最上方）</span>
+            </label>
+            <button id="btnSaveProd" onclick="adminSaveProduct()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-xs shadow transition">
+              🚀 立即發布商品貼文
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="font-black text-xs text-slate-700">📋 已上架商品管理（編輯／置頂／下架）</h4>
+            <div id="adminProdList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- ================= 後台分頁 B：會員等級、稱號與分眾維護 ================= -->
+        <div id="apanel-members" class="hidden space-y-4">
+
+          <!-- 1. 會員稱號庫維護（以 # 分隔概念管理） -->
+          <div class="bg-slate-900 text-white rounded-2xl p-3.5 space-y-2.5 border-2 border-yellow-400">
+            <div class="flex items-center justify-between">
+              <h4 class="font-black text-xs text-yellow-400">🏅 會員稱號庫維護（發放給會員擇一展示）</h4>
+            </div>
+            <div class="flex space-x-1.5">
+              <input type="text" id="newTitleInput" placeholder="輸入新稱號（例如：寶可夢新人）" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400">
+              <button onclick="adminAddPoolTitle()" class="bg-yellow-400 text-slate-900 font-black text-xs px-3 py-1.5 rounded-xl shrink-0">＋ 新增</button>
+            </div>
+            <div id="adminTitlePoolChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 2. 客戶分眾 TAG 庫維護 -->
+          <div class="bg-yellow-50 border border-yellow-300 rounded-2xl p-3.5 space-y-2">
+            <h4 class="font-black text-xs text-slate-900">🏷️ 客戶分眾 TAG 庫維護（內部營運分眾用）</h4>
+            <div class="flex space-x-1.5">
+              <input type="text" id="newTagInput" placeholder="新增分眾標籤（如：預購大戶）" class="flex-1 bg-white border border-yellow-400 rounded-xl px-3 py-1.5 text-xs">
+              <button onclick="adminAddPoolTag()" class="bg-slate-900 text-yellow-400 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">＋ 新增</button>
+            </div>
+            <div id="adminTagPoolChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 3. 會員篩選與名單 -->
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-1.5">
+              <input type="text" id="memSearchInput" oninput="renderAdminMemberList()" placeholder="🔍 搜尋暱稱 / 稱號 / 備註" class="col-span-2 border rounded-xl px-3 py-2 text-xs">
+              <select id="memRankFilter" onchange="renderAdminMemberList()" class="border rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="all">全部等級 (N~UR)</option>
+                <option value="UR">🌟 UR 級</option>
+                <option value="SSR">✨ SSR 級</option>
+                <option value="SR">💜 SR 級</option>
+                <option value="R">💙 R 級</option>
+                <option value="N">⚪ N 級</option>
+              </select>
+              <select id="memMonthFilter" onchange="renderAdminMemberList()" class="border rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="all">全部生日月份</option>
+                <option value="1">1 月壽星</option><option value="2">2 月壽星</option><option value="3">3 月壽星</option>
+                <option value="4">4 月壽星</option><option value="5">5 月壽星</option><option value="6">6 月壽星</option>
+                <option value="7">7 月壽星</option><option value="8">8 月壽星</option><option value="9">9 月壽星</option>
+                <option value="10">10 月壽星</option><option value="11">11 月壽星</option><option value="12">12 月壽星</option>
+              </select>
+            </div>
+            <div class="flex items-center space-x-1.5">
+              <select id="memTagFilter" onchange="renderAdminMemberList()" class="flex-1 border rounded-xl px-2.5 py-2 text-xs font-bold bg-white"></select>
+              <button onclick="filterThisMonthBirthday()" class="bg-pink-100 text-pink-700 border border-pink-300 font-bold text-xs px-2.5 py-2 rounded-xl shrink-0">🎂 本月壽星</button>
+              <button onclick="copyFilteredMembers()" class="bg-slate-900 text-yellow-400 font-bold text-xs px-2.5 py-2 rounded-xl shrink-0">📋 複製</button>
+            </div>
+            <div id="adminMemberList" class="space-y-2 max-h-72 overflow-y-auto pt-1"></div>
+          </div>
+        </div>
+
+        <!-- ================= 後台分頁 C：相關連結 (Lit.Link) ================= -->
+        <div id="apanel-links" class="hidden space-y-3">
+          <div class="bg-slate-50 border rounded-2xl p-3.5 space-y-2">
+            <h4 class="font-black text-xs text-slate-900">🔗 新增傳送門連結</h4>
+            <div class="grid grid-cols-4 gap-2">
+              <input type="text" id="linkIcon" placeholder="圖示🔥" value="🔗" class="border rounded-xl px-2 py-2 text-xs text-center bg-white">
+              <input type="text" id="linkTitle" placeholder="按鈕標題（必填）" class="col-span-3 border rounded-xl px-3 py-2 text-xs bg-white">
+            </div>
+            <input type="text" id="linkSubtitle" placeholder="副標題說明（選填）" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+            <input type="url" id="linkUrl" placeholder="連結網址 https://..." class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+            <button onclick="adminAddLink()" class="w-full bg-slate-900 text-yellow-400 font-black py-2.5 rounded-xl text-xs">＋ 新增相關連結</button>
+          </div>
+          <div id="adminLinkList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <!-- ================= 後台分頁 D：官網 UI 與媒體維護 ================= -->
+        <div id="apanel-ui" class="hidden space-y-3">
+          <div class="bg-slate-50 border rounded-2xl p-3.5 space-y-2.5">
+            <h4 class="font-black text-xs text-slate-900">🎨 官網品牌視覺與橫幅設定</h4>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">店鋪主標題</label>
+                <input type="text" id="uiEditTitle" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">店鋪副標題</label>
+                <input type="text" id="uiEditSubtitle" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">LOGO 圖片網址（預設 ./logo.png）</label>
+              <input type="text" id="uiEditLogo" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">置頂活動橫幅圖片網址</label>
+              <input type="url" id="uiEditBannerUrl" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">置頂公告文字</label>
+              <input type="text" id="uiEditBannerText" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">主視覺黃色</label>
+                <input type="color" id="uiColorYellow" value="#FACC15" class="w-full h-9 rounded-lg border cursor-pointer">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">深色底色</label>
+                <input type="color" id="uiColorBlack" value="#0F172A" class="w-full h-9 rounded-lg border cursor-pointer">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">點綴綠色</label>
+                <input type="color" id="uiColorGreen" value="#16A34A" class="w-full h-9 rounded-lg border cursor-pointer">
+              </div>
+            </div>
+            <button onclick="adminSaveUI()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-xs shadow">
+              💾 儲存並套用官網視覺
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= 後台分頁 E：點擊數據追蹤 ================= -->
+        <div id="apanel-stats" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-black text-xs text-slate-900">📊 玩家點擊與互動追蹤</h4>
+            <select id="statsTypeFilter" onchange="renderAdminStats()" class="border rounded-lg px-2 py-1 text-[11px] font-bold bg-white">
+              <option value="all">全部互動</option>
+              <option value="點擊下單表單">📝 下單表單</option>
+              <option value="關注商品">⭐ 關注商品</option>
+              <option value="點擊相關連結">🔗 相關連結</option>
+              <option value="瀏覽商品圖片">🖼️ 瀏覽貼文</option>
+            </select>
+          </div>
+          <div id="adminStatsSummary" class="bg-slate-900 text-white rounded-2xl p-3 space-y-1.5 text-xs"></div>
+          <div id="adminStatsList" class="space-y-1.5 max-h-60 overflow-y-auto text-xs"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- 彈窗 3：店長編輯單一會員（調整等級 N~UR + 頒發 #稱號 + 修改生日 + 分眾 Tag） -->
+  <!-- ================================================================== -->
+  <div id="editMemberModal" class="fixed inset-0 bg-black/80 z-[60] hidden overflow-y-auto p-3 flex items-center justify-center">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 my-auto">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <div>
+          <h3 class="font-black text-base text-slate-900">🏅 會員等級與稱號維護</h3>
+          <p id="emDisplayName" class="text-xs font-bold text-slate-500"></p>
+        </div>
+        <button onclick="closeEditMemberModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <input type="hidden" id="emUid">
+
+      <!-- 1. 會員稀有度等級 N > R > SR > SSR > UR -->
+      <div>
+        <label class="block text-xs font-black text-slate-800 mb-1.5">⚡ 會員稀有度等級（N → R → SR → SSR → UR）</label>
+        <div class="grid grid-cols-5 gap-1.5">
+          <button type="button" onclick="selectEditRank('N')" data-erank="N" class="erank-btn py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-slate-100">N</button>
+          <button type="button" onclick="selectEditRank('R')" data-erank="R" class="erank-btn py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-slate-100">R</button>
+          <button type="button" onclick="selectEditRank('SR')" data-erank="SR" class="erank-btn py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-slate-100">SR</button>
+          <button type="button" onclick="selectEditRank('SSR')" data-erank="SSR" class="erank-btn py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-slate-100">SSR</button>
+          <button type="button" onclick="selectEditRank('UR')" data-erank="UR" class="erank-btn py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-slate-100">UR</button>
+        </div>
+        <input type="hidden" id="emRank" value="N">
+      </div>
+
+      <!-- 2. 頒發稱號（以 # 分隔存於單一欄位） -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-black text-slate-800">🏅 頒發專屬稱號（以 # 分隔，客人可擇一展示）</label>
+        <div id="emTitleQuickChips" class="flex flex-wrap gap-1.5"></div>
+        <input type="text" id="emTitlesInput" placeholder="例如：#寶可夢新人#遊戲王決鬥者" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold">
+        <p class="text-[10px] text-slate-400">可點選上方稱號庫快速增減，或直接輸入並以 <code class="bg-slate-100 px-1 rounded">#</code> 分隔。</p>
+      </div>
+
+      <!-- 3. 修改鎖定生日 -->
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">🎂 生日月份（店長權限）</label>
+          <select id="emBirthMonth" onchange="syncDaysDropdown('emBirthMonth','emBirthDay')" class="w-full border rounded-xl px-2.5 py-2 text-xs font-bold">
+            <option value="">未綁定</option>
+            <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+            <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+            <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+            <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">生日日期</label>
+          <select id="emBirthDay" class="w-full border rounded-xl px-2.5 py-2 text-xs font-bold"></select>
+        </div>
+      </div>
+
+      <!-- 4. 分眾標籤 -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold text-slate-700">🏷️ 內部營運分眾標籤</label>
+        <div id="emTagQuickChips" class="flex flex-wrap gap-1.5"></div>
+        <input type="text" id="emTagsInput" placeholder="以逗號分隔，例如：寶可夢,常客" class="w-full border rounded-xl px-3 py-1.5 text-xs">
+      </div>
+
+      <!-- 5. 店長備註 -->
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 mb-1">📝 店長備註</label>
+        <input type="text" id="emNote" placeholder="例如：偏好日版卡盒、週六常來打比賽" class="w-full border rounded-xl px-3 py-1.5 text-xs">
+      </div>
+
+      <button onclick="adminSaveMemberEdit()" class="w-full bg-slate-900 hover:bg-slate-800 text-yellow-400 font-black py-3 rounded-xl text-sm shadow">
+        💾 儲存會員等級與資料
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- 核心應用程式邏輯 -->
+  <!-- ================================================================== -->
+  <script>
+    // 判斷是否為互動預覽模式（尚未填入新 GAS 網址時啟用）
+    const IS_PREVIEW_MODE = (!GAS_URL || GAS_URL.includes("請填入"));
+
+    // 產生相對於今天的 YYYY-MM-DD（讓範例商品永遠精準展示今天截止、剩餘3天、已截止）
+    function getRelativeDateStr(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // 等級設定對照表
+    const RANK_META = {
+      N:   { label: "N 級冒險者",   badgeClass: "rank-badge-N",   cardGlow: "" },
+      R:   { label: "R 級精英玩家", badgeClass: "rank-badge-R",   cardGlow: "" },
+      SR:  { label: "SR 級資深決鬥者", badgeClass: "rank-badge-SR", cardGlow: "" },
+      SSR: { label: "SSR 級傳奇收藏家", badgeClass: "rank-badge-SSR", cardGlow: "card-glow-SSR" },
+      UR:  { label: "UR 級閒狼至尊", badgeClass: "rank-badge-UR",  cardGlow: "card-glow-UR" }
+    };
+
+    // 全域狀態
+    let currentUser = {
+      uid: "guest_preview_001",
+      displayName: "訪客玩家（預覽模式）",
+      pictureUrl: ""
+    };
+
+    let state = {
+      config: {
+        "店鋪主標題": "閒狼小鋪",
+        "店鋪副標題": "Chill-Wolf Store｜官方微官網",
+        "LOGO圖片網址": "./logo.png",
+        "置頂活動貼圖網址": "https://images.unsplash.com/photo-1613771404721-1f92d799e49f?auto=format&fit=crop&w=1000&q=80",
+        "置頂活動公告文字": "🎉 歡迎來到閒狼小鋪！綁定生日領取 N 級會員卡，參加店內賽事解鎖專屬稱號與 UR 晉升！",
+        "主視覺黃色": "#FACC15",
+        "深色底色": "#0F172A",
+        "點綴綠色": "#16A34A",
+        "客戶標籤庫": "寶可夢,遊戲王,海賊王,常客,預購大戶,賽事玩家",
+        "稱號庫": "#寶可夢新人#遊戲王決鬥者#海賊王船長#閒狼創始元老#賽事冠軍#歐皇附體"
+      },
+      member: {
+        uid: "guest_preview_001",
+        displayName: "訪客玩家（預覽模式）",
+        birthMonth: "",
+        birthDay: "",
+        rank: "N",
+        titles: "#寶可夢新人#遊戲王決鬥者",
+        activeTitle: "寶可夢新人"
+      },
+      products: [
+        {
+          id: "P001",
+          category: "卡牌預購",
+          title: "【急單！今晚結單】寶可夢 TCG 最新擴充包「超電突圍」盒裝預購",
+          description: "🔥 一盒 NT$1,580（SSR / UR 會員享優先配貨！）\n📦 預計下週五到貨通知取件，數量有限請盡速填單！",
+          imageUrl: "https://images.unsplash.com/photo-1613771404721-1f92d799e49f?auto=format&fit=crop&w=800&q=80",
+          ytUrl: "",
+          formUrl: "https://docs.google.com/forms/",
+          pinned: true,
+          deadline: getRelativeDateStr(0), // 今天截止
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: "P002",
+          category: "賽事與活動",
+          title: "🏆 閒狼盃週末交流賽報名｜完賽即贈專屬稱號「#賽事冠軍」抽獎資格",
+          description: "📅 本週六 14:00 開賽｜報名費 NT$250（含飲料＋卡包）\n🏅 參賽即可獲得店內積點並由店長頒發限定會員稱號！",
+          imageUrl: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=800&q=80",
+          ytUrl: "",
+          formUrl: "https://docs.google.com/forms/",
+          pinned: false,
+          deadline: getRelativeDateStr(3), // 剩餘 3 天
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: "P003",
+          category: "3D列印/周邊",
+          title: "【客製周邊】閒狼限定・磁吸式雙層牌組收納盒（黃黑特仕版）",
+          description: "🖨️ 支援客製刻字，可容納 100 張雙層卡套牌組＋骰子槽。\n💰 預購優惠價 NT$490。",
+          imageUrl: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80",
+          ytUrl: "",
+          formUrl: "https://docs.google.com/forms/",
+          pinned: false,
+          deadline: getRelativeDateStr(12), // 剩餘 12 天
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: "P004",
+          category: "卡牌預購",
+          title: "【已結單範例】遊戲王 25 週年紀念珍藏禮盒（第一批）",
+          description: "感謝各位決鬥者熱烈支持，本批次預購已於日前截止，請靜候到貨通知！",
+          imageUrl: "https://images.unsplash.com/photo-1611996575749-79a3a250f948?auto=format&fit=crop&w=800&q=80",
+          ytUrl: "",
+          formUrl: "https://docs.google.com/forms/",
+          pinned: false,
+          deadline: getRelativeDateStr(-2), // 已截止
+          createdAt: new Date().toISOString()
+        }
+      ],
+      followedIds: ["P002"],
+      links: [
+        { id: "L1", icon: "🛒", title: "閒狼小鋪 線上現貨商城", subtitle: "現貨單卡與卡套周邊立即選購", url: "https://shopee.tw/" },
+        { id: "L2", icon: "📺", title: "閒狼開箱 YouTube 頻道", subtitle: "最新卡盒實抽與牌組教學影片", url: "https://youtube.com/" },
+        { id: "L3", icon: "📍", title: "閒狼小鋪 Google 地圖導航", subtitle: "歡迎來店交流對戰與自取", url: "https://maps.google.com/" }
+      ],
+      // 後台專用狀態
+      adminPassword: "",
+      adminMembers: [
+        {
+          uid: "guest_preview_001",
+          displayName: "訪客玩家（預覽模式）",
+          birthMonth: "12",
+          birthDay: "6",
+          tags: "寶可夢,常客",
+          note: "預覽測試帳號，可試著幫我升級到 UR！",
+          rank: "N",
+          titles: "#寶可夢新人#遊戲王決鬥者",
+          activeTitle: "寶可夢新人"
+        },
+        {
+          uid: "U9988776655",
+          displayName: "苗栗小智",
+          birthMonth: "12",
+          birthDay: "25",
+          tags: "寶可夢,預購大戶",
+          note: "每彈必訂一箱",
+          rank: "UR",
+          titles: "#閒狼創始元老#賽事冠軍#歐皇附體",
+          activeTitle: "賽事冠軍"
+        },
+        {
+          uid: "U1122334455",
+          displayName: "海馬社長",
+          birthMonth: "5",
+          birthDay: "18",
+          tags: "遊戲王,賽事玩家",
+          note: "週六固定參賽",
+          rank: "SSR",
+          titles: "#遊戲王決鬥者#歐皇附體",
+          activeTitle: "遊戲王決鬥者"
+        }
+      ],
+      adminStats: [
+        { time: new Date().toISOString(), uid: "U9988776655", displayName: "苗栗小智", type: "點擊下單表單", targetTitle: "【急單！今晚結單】寶可夢 TCG 最新擴充包「超電突圍」盒裝預購" },
+        { time: new Date().toISOString(), uid: "U1122334455", displayName: "海馬社長", type: "關注商品", targetTitle: "🏆 閒狼盃週末交流賽報名｜完賽即贈專屬稱號「#賽事冠軍」抽獎資格" }
+      ],
+      currentCategory: "全部"
+    };
+
+    // ==================== 稱號與工具函式 ====================
+    // 解析 #寶可夢新人#遊戲王決鬥者 → ["寶可夢新人", "遊戲王決鬥者"]
+    function parseTitles(str) {
+      if (!str) return [];
+      return [...new Set(String(str).split("#").map(s => s.trim()).filter(Boolean))];
+    }
+
+    // 陣列轉回 #稱號1#稱號2 格式
+    function formatTitles(arr) {
+      const clean = [...new Set(arr.map(s => String(s).replace(/#/g, "").trim()).filter(Boolean))];
+      return clean.length ? "#" + clean.join("#") : "";
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      const modal = document.getElementById("confirmModal");
+      modal.classList.remove("hidden");
+      const okBtn = document.getElementById("confirmOkBtn");
+      const cancelBtn = document.getElementById("confirmCancelBtn");
+      const cleanup = () => modal.classList.add("hidden");
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => { cleanup(); onConfirm(); };
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("📋 已複製到剪貼簿！"); }
+      catch (e) { showToast("複製失敗，請手動選取複製"); }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[s]));
+    }
+
+    // 圖片網址智慧轉換（支援 Google 雲端硬碟、Dropbox、Imgur）
+    function normalizeImageUrl(url) {
+      if (!url) return "";
+      let u = String(url).trim();
+      const gdMatch = u.match(/drive\.google\.com\/file\/d\/([^\/?#]+)/) || u.match(/drive\.google\.com\/open\?id=([^&]+)/);
+      if (gdMatch) return `https://drive.google.com/thumbnail?id=${gdMatch[1]}&sz=w1000`;
+      if (u.includes("dropbox.com") && u.includes("dl=0")) return u.replace("dl=0", "raw=1");
+      return u;
+    }
+
+    function getYoutubeEmbedUrl(url) {
+      if (!url) return null;
+      const m = String(url).match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/);
+      return (m && m[2].length === 11) ? `https://www.youtube.com/embed/${m[2]}` : null;
+    }
+
+    // 計算截止日期狀態
+    function getDeadlineInfo(deadlineStr) {
+      if (!deadlineStr) return null;
+      const clean = String(deadlineStr).slice(0, 10);
+      const parts = clean.split("-");
+      if (parts.length !== 3) return null;
+      const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { expired: true, text: "⛔ 已截止", badgeClass: "bg-slate-900/90 text-slate-300 border border-slate-500" };
+      } else if (diffDays === 0) {
+        return { expired: false, text: "🔥 今天截止", badgeClass: "bg-red-600 text-white border border-yellow-300 animate-pulse shadow-lg" };
+      } else if (diffDays <= 3) {
+        return { expired: false, text: `⏰ 剩餘 ${diffDays} 天`, badgeClass: "bg-amber-500 text-slate-950 border border-white shadow-lg" };
+      } else {
+        return { expired: false, text: `⏰ 剩餘 ${diffDays} 天`, badgeClass: "bg-slate-900/90 text-yellow-300 border border-yellow-400 shadow" };
+      }
+    }
+
+    // 大小月自動連動日期下拉選單 (1~29/30/31)
+    function syncDaysDropdown(monthId, dayId, presetDay) {
+      const monthEl = document.getElementById(monthId);
+      const dayEl = document.getElementById(dayId);
+      const month = parseInt(monthEl.value, 10);
+      const prev = presetDay ? parseInt(presetDay, 10) : (parseInt(dayEl.value, 10) || 1);
+      dayEl.innerHTML = "";
+      if (!month) {
+        dayEl.innerHTML = `<option value="">未設定</option>`;
+        return;
+      }
+      const maxDays = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month];
+      for (let d = 1; d <= maxDays; d++) {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = `${d} 日`;
+        if (d === Math.min(prev, maxDays)) opt.selected = true;
+        dayEl.appendChild(opt);
+      }
+    }
+
+    // ==================== 初始化啟動 ====================
+    window.onload = async function () {
+      syncDaysDropdown("birthMonth", "birthDay", 1);
+      syncDaysDropdown("emBirthMonth", "emBirthDay", 1);
+
+      if (IS_PREVIEW_MODE) {
+        document.getElementById("previewModeBanner").classList.remove("hidden");
+        applyUITheme();
+        renderAllFrontend();
+        return;
+      }
+
+      document.getElementById("loadingSpinner").classList.remove("hidden");
+      await initLIFF();
+      await fetchStoreData();
+    };
+
+    async function initLIFF() {
+      if (!LIFF_ID || LIFF_ID.includes("請填入")) return;
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (liff.isLoggedIn()) {
+          const profile = await liff.getProfile();
+          currentUser.uid = profile.userId;
+          currentUser.displayName = profile.displayName;
+          currentUser.pictureUrl = profile.pictureUrl || "";
+        } else {
+          liff.login();
+        }
+      } catch (err) {
+        console.error("LIFF init error:", err);
+      }
+    }
+
+    async function fetchStoreData() {
+      try {
+        const res = await fetch(`${GAS_URL}?uid=${encodeURIComponent(currentUser.uid)}`);
+        const data = await res.json();
+        if (data.status === "success") {
+          state.config = { ...state.config, ...(data.config || {}) };
+          state.products = data.products || [];
+          state.links = data.links || [];
+          state.followedIds = data.followedIds || [];
+          state.member = data.member || {
+            uid: currentUser.uid,
+            displayName: currentUser.displayName,
+            birthMonth: "",
+            birthDay: "",
+            rank: "N",
+            titles: "",
+            activeTitle: ""
+          };
+          applyUITheme();
+          renderAllFrontend();
+        }
+      } catch (err) {
+        showToast("無法連線至後端 API，請檢查 GAS 部署權限");
+      } finally {
+        document.getElementById("loadingSpinner").classList.add("hidden");
+      }
+    }
+
+    function applyUITheme() {
+      const c = state.config;
+      const root = document.documentElement;
+      if (c["主視覺黃色"]) root.style.setProperty("--brand-yellow", c["主視覺黃色"]);
+      if (c["深色底色"]) root.style.setProperty("--brand-black", c["深色底色"]);
+      if (c["點綴綠色"]) root.style.setProperty("--brand-green", c["點綴綠色"]);
+
+      document.getElementById("uiStoreTitle").textContent = c["店鋪主標題"] || "閒狼小鋪";
+      document.getElementById("uiStoreSubtitle").textContent = c["店鋪副標題"] || "Chill-Wolf Store｜官方微官網";
+      document.getElementById("linksStoreTitle").textContent = `${c["店鋪主標題"] || "閒狼小鋪"}｜傳送門`;
+
+      if (c["LOGO圖片網址"]) {
+        const logoUrl = normalizeImageUrl(c["LOGO圖片網址"]);
+        const img1 = document.getElementById("brandLogoImg");
+        img1.style.display = "";
+        document.getElementById("brandLogoSvg").classList.add("hidden");
+        img1.src = logoUrl;
+        document.getElementById("linksLogoImg").src = logoUrl;
+      }
+      if (c["置頂活動貼圖網址"]) document.getElementById("bannerImg").src = normalizeImageUrl(c["置頂活動貼圖網址"]);
+      if (c["置頂活動公告文字"]) document.getElementById("bannerText").textContent = c["置頂活動公告文字"];
+    }
+
+    function renderAllFrontend() {
+      renderProductFeed();
+      renderLinksView();
+      renderMemberView();
+    }
+
+    // ==================== 前台：主分頁切換與 LINE 對話框 ====================
+    function switchMainTab(tab) {
+      ["viewFeed", "viewLinks", "viewMember"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      ["navFeed", "navLinks", "navMember"].forEach(id => {
+        document.getElementById(id).className = "py-2.5 flex flex-col items-center justify-center text-slate-600 font-bold transition";
+      });
+      if (tab === "feed") {
+        document.getElementById("viewFeed").classList.remove("hidden");
+        document.getElementById("navFeed").className = "py-2.5 flex flex-col items-center justify-center bg-yellow-400 text-slate-900 font-black transition";
+      } else if (tab === "links") {
+        document.getElementById("viewLinks").classList.remove("hidden");
+        document.getElementById("navLinks").className = "py-2.5 flex flex-col items-center justify-center bg-yellow-400 text-slate-900 font-black transition";
+      } else {
+        document.getElementById("viewMember").classList.remove("hidden");
+        document.getElementById("navMember").className = "py-2.5 flex flex-col items-center justify-center bg-yellow-400 text-slate-900 font-black transition";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openLineChat(prefillMsg) {
+      if (typeof liff !== "undefined" && liff.isInClient && liff.isInClient() && !prefillMsg) {
+        liff.closeWindow();
+        return;
+      }
+      if (LINE_OA_ID) {
+        const oa = LINE_OA_ID.startsWith("@") ? LINE_OA_ID : "@" + LINE_OA_ID;
+        const url = prefillMsg
+          ? `https://line.me/R/oaMessage/${encodeURIComponent(oa)}/?${encodeURIComponent(prefillMsg)}`
+          : `https://line.me/R/oaMessage/${encodeURIComponent(oa)}/`;
+        window.open(url, "_blank");
+      } else {
+        showToast("💬 請直接點左上角關閉微官網即可回到閒狼小鋪對話框");
+      }
+    }
+
+    // ==================== 前台：商品動態牆（置頂 > 關注 > 截止倒數） ====================
+    function filterCategory(cat) {
+      state.currentCategory = cat;
+      document.querySelectorAll(".cat-btn").forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "cat-btn bg-slate-900 text-yellow-400 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border-2 border-slate-900";
+        } else {
+          btn.className = "cat-btn bg-white text-slate-700 font-bold text-xs px-3.5 py-2 rounded-full shrink-0 border border-slate-300";
+        }
+      });
+      renderProductFeed();
+    }
+
+    function renderProductFeed() {
+      const container = document.getElementById("productFeed");
+      let list = [...state.products];
+
+      if (state.currentCategory === "我的關注") {
+        list = list.filter(p => state.followedIds.includes(p.id));
+      } else if (state.currentCategory !== "全部") {
+        list = list.filter(p => p.category === state.currentCategory);
+      }
+
+      // 嚴格排序：置頂優先 > 玩家關注其次 > 最新建立
+      list.sort((a, b) => {
+        const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+        const folDiff = (state.followedIds.includes(b.id) ? 1 : 0) - (state.followedIds.includes(a.id) ? 1 : 0);
+        return folDiff;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs font-bold text-slate-400 border border-slate-200">目前此分類尚無商品貼文</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const isFollowed = state.followedIds.includes(item.id);
+        const ytEmbed = getYoutubeEmbedUrl(item.ytUrl);
+        const imgUrl = normalizeImageUrl(item.imageUrl);
+        const dl = getDeadlineInfo(item.deadline);
+
+        let finalFormUrl = item.formUrl || "";
+        if (finalFormUrl.includes("LINE_USER")) {
+          finalFormUrl = finalFormUrl.replace("LINE_USER", encodeURIComponent(currentUser.displayName));
+        }
+
+        return `
+          <article class="bg-white rounded-2xl shadow-sm border-2 ${item.pinned ? 'border-slate-900' : 'border-slate-200'} overflow-hidden">
+            <!-- 貼文頂部列 -->
+            <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-slate-100 bg-slate-50/70">
+              <div class="flex items-center flex-wrap gap-1.5">
+                ${item.pinned ? `<span class="bg-slate-900 text-yellow-400 font-black text-[10px] px-2 py-0.5 rounded-md">📌 置頂</span>` : ""}
+                <span class="bg-yellow-100 text-slate-900 font-bold text-[10px] px-2.5 py-0.5 rounded-full border border-yellow-300">${escapeHtml(item.category)}</span>
+                ${(!imgUrl && dl) ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-md ${dl.badgeClass}">${dl.text}</span>` : ""}
+              </div>
+              <button onclick="toggleFollowProduct('${item.id}', '${escapeHtml(item.title)}')" class="text-xs font-black px-2.5 py-1 rounded-full border transition ${isFollowed ? 'bg-yellow-400 text-slate-900 border-slate-900' : 'bg-white text-slate-500 border-slate-300'}">
+                ${isFollowed ? '★ 已關注' : '☆ 關注'}
+              </button>
+            </div>
+
+            <!-- 商品圖片 + 右上角截止倒數徽章 -->
+            ${imgUrl ? `
+              <div class="relative bg-slate-900 cursor-pointer" onclick="trackInteraction('瀏覽商品圖片', '${item.id}', '${escapeHtml(item.title)}')">
+                <img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" alt="${escapeHtml(item.title)}" class="w-full max-h-80 object-cover ${dl && dl.expired ? 'opacity-60 grayscale-[40%]' : ''}"
+                     onerror="this.parentElement.style.display='none'">
+                ${dl ? `
+                  <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl text-[11px] font-black ${dl.badgeClass}">
+                    ${dl.text}
+                  </div>
+                ` : ""}
+              </div>
+            ` : ""}
+
+            <!-- YouTube 內嵌影片 -->
+            ${ytEmbed ? `
+              <div class="aspect-video w-full bg-black">
+                <iframe class="w-full h-full" src="${ytEmbed}" frameborder="0" allowfullscreen></iframe>
+              </div>
+            ` : ""}
+
+            <!-- 內文與下單按鈕 -->
+            <div class="p-4 space-y-3">
+              <h3 class="font-black text-base text-slate-900 leading-snug">${escapeHtml(item.title)}</h3>
+              <p class="text-xs text-slate-600 whitespace-pre-line leading-relaxed">${escapeHtml(item.description)}</p>
+
+              ${item.deadline ? `
+                <div class="text-[11px] font-bold ${dl && dl.expired ? 'text-slate-400' : 'text-red-600'}">
+                  📅 截止日期：${escapeHtml(String(item.deadline).slice(0, 10))}
+                </div>
+              ` : ""}
+
+              ${finalFormUrl ? (
+                dl && dl.expired
+                  ? `<div class="w-full text-center bg-slate-200 text-slate-500 font-black text-xs py-3 rounded-xl">⛔ 本商品預購／活動已截止</div>`
+                  : `<a href="${escapeHtml(finalFormUrl)}" target="_blank" onclick="trackInteraction('點擊下單表單', '${item.id}', '${escapeHtml(item.title)}')" class="block w-full text-center text-white font-black text-sm py-3 rounded-xl shadow-md transition active:scale-[0.98]" style="background-color: var(--brand-green);">
+                      📝 點此填寫 Google 表單下單
+                    </a>`
+              ) : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function toggleFollowProduct(prodId, prodTitle) {
+      const idx = state.followedIds.indexOf(prodId);
+      const isNowFollowed = idx === -1;
+      if (isNowFollowed) {
+        state.followedIds.push(prodId);
+        showToast("⭐ 已加入關注！將優先顯示於置頂貼文下方");
+      } else {
+        state.followedIds.splice(idx, 1);
+        showToast("已取消關注此商品");
+      }
+      renderProductFeed();
+      renderMemberView();
+
+      if (!IS_PREVIEW_MODE) {
+        fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "toggleFollow",
+            uid: currentUser.uid,
+            displayName: currentUser.displayName,
+            productId: prodId,
+            productTitle: prodTitle,
+            follow: isNowFollowed
+          })
+        }).catch(() => {});
+      } else if (isNowFollowed) {
+        state.adminStats.unshift({ time: new Date().toISOString(), uid: currentUser.uid, displayName: currentUser.displayName, type: "關注商品", targetTitle: prodTitle });
+      }
+    }
+
+    // ==================== 前台：相關連結 (Lit.Link) ====================
+    function renderLinksView() {
+      const box = document.getElementById("linksContainer");
+      if (!state.links.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border">尚未新增相關服務連結</div>`;
+        return;
+      }
+      box.innerHTML = state.links.map(l => `
+        <a href="${escapeHtml(l.url)}" target="_blank" onclick="trackInteraction('點擊相關連結', '${l.id}', '${escapeHtml(l.title)}')"
+           class="flex items-center justify-between bg-white hover:bg-yellow-50 border-2 border-slate-900 rounded-2xl p-3.5 shadow-sm transition active:scale-[0.98]">
+          <div class="flex items-center space-x-3 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-yellow-400 border border-slate-900 flex items-center justify-center text-xl shrink-0">
+              ${escapeHtml(l.icon || "🔗")}
+            </div>
+            <div class="min-w-0">
+              <div class="font-black text-sm text-slate-900 truncate">${escapeHtml(l.title)}</div>
+              ${l.subtitle ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(l.subtitle)}</div>` : ""}
+            </div>
+          </div>
+          <span class="font-black text-emerald-600 text-lg shrink-0 ml-2">→</span>
+        </a>
+      `).join("");
+    }
+
+    // ==================== 前台：會員中心（N~UR 等級 + 稱號擇一展示 + 生日鎖定） ====================
+    function renderMemberView() {
+      const m = state.member || {};
+      const rank = RANK_META[m.rank] ? m.rank : "N";
+      const meta = RANK_META[rank];
+      const ownedTitles = parseTitles(m.titles);
+      const activeTitle = ownedTitles.includes(m.activeTitle) ? m.activeTitle : "";
+
+      // 更新首頁迷你會員條
+      const miniBadge = document.getElementById("miniRankBadge");
+      miniBadge.textContent = rank;
+      miniBadge.className = `w-9 h-9 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${meta.badgeClass}`;
+      document.getElementById("miniUserName").textContent = currentUser.displayName;
+      const miniTitle = document.getElementById("miniActiveTitle");
+      if (activeTitle) {
+        miniTitle.textContent = `🏅 ${activeTitle}`;
+        miniTitle.classList.remove("hidden");
+      } else {
+        miniTitle.classList.add("hidden");
+      }
+      document.getElementById("miniBirthdayHint").textContent = m.birthMonth
+        ? `🎂 生日 ${m.birthMonth} 月 ${m.birthDay} 日｜${meta.label}`
+        : `點擊綁定生日・領取 N 級會員卡`;
+
+      // 更新會員卡大畫面
+      const cardBox = document.getElementById("memberCardBox");
+      cardBox.className = `bg-slate-900 rounded-3xl p-5 text-white shadow-xl border-2 border-yellow-400 space-y-4 transition-all ${meta.cardGlow}`;
+
+      const emblem = document.getElementById("memberRankEmblem");
+      emblem.textContent = rank;
+      emblem.className = `w-16 h-16 rounded-full flex flex-col items-center justify-center font-black ${rank.length >= 3 ? 'text-xl' : 'text-2xl'} tracking-tight ${meta.badgeClass}`;
+
+      document.getElementById("memberCardRankLabel").textContent = `閒狼小鋪 ${rank} 級會員卡`;
+      document.getElementById("memberDisplayName").textContent = currentUser.displayName;
+      document.getElementById("memberUidText").textContent = `ID: ${currentUser.uid}`;
+
+      // 顯示中的稱號
+      const titleWrap = document.getElementById("memberDisplayedTitleWrap");
+      if (activeTitle) {
+        titleWrap.classList.remove("hidden");
+        document.getElementById("memberDisplayedTitleText").innerHTML = `<span>🏅</span><span>${escapeHtml(activeTitle)}</span>`;
+      } else {
+        titleWrap.classList.add("hidden");
+      }
+
+      // 生日鎖定狀態
+      if (m.birthMonth && m.birthDay) {
+        document.getElementById("birthdayStatusBadge").textContent = "🔒 已綁定鎖定";
+        document.getElementById("birthdayStatusBadge").className = "text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
+        document.getElementById("birthdayDisplayValue").textContent = `${m.birthMonth} 月 ${m.birthDay} 日`;
+        document.getElementById("btnBindBirthday").classList.add("hidden");
+        document.getElementById("btnRequestBirthdayEdit").classList.remove("hidden");
+      } else {
+        document.getElementById("birthdayStatusBadge").textContent = "尚未綁定";
+        document.getElementById("birthdayStatusBadge").className = "text-[10px] font-black px-2.5 py-0.5 rounded-full bg-yellow-400/20 text-yellow-300 border border-yellow-400/40";
+        document.getElementById("birthdayDisplayValue").textContent = "尚未登錄出生月日";
+        document.getElementById("btnBindBirthday").classList.remove("hidden");
+        document.getElementById("btnRequestBirthdayEdit").classList.add("hidden");
+      }
+
+      // 稱號選擇器（最多擇一展示）
+      document.getElementById("ownedTitleCount").textContent = `已擁有 ${ownedTitles.length} 個`;
+      const selBox = document.getElementById("memberTitleSelector");
+      if (ownedTitles.length === 0) {
+        selBox.innerHTML = `<p class="text-[11px] text-slate-400 leading-relaxed">目前尚無稱號，參與店內活動、預購或賽事即可由店長頒發專屬稱號！</p>`;
+      } else {
+        const chips = ownedTitles.map(t => {
+          const isActive = (t === activeTitle);
+          return `
+            <button onclick="selectActiveTitle('${escapeHtml(t)}')" class="text-xs font-bold px-3 py-1.5 rounded-xl border transition ${isActive ? 'bg-yellow-400 text-slate-900 border-yellow-300 shadow' : 'bg-slate-900 text-slate-300 border-slate-600 hover:border-yellow-400'}">
+              ${isActive ? '✓ ' : ''}🏅 ${escapeHtml(t)}
+            </button>
+          `;
+        }).join("");
+        const noneBtn = `
+          <button onclick="selectActiveTitle('')" class="text-xs font-bold px-3 py-1.5 rounded-xl border transition ${activeTitle === '' ? 'bg-slate-600 text-white border-slate-400' : 'bg-slate-900 text-slate-400 border-slate-700'}">
+            不展示稱號
+          </button>
+        `;
+        selBox.innerHTML = chips + noneBtn;
+      }
+
+      document.getElementById("memberFollowCount").textContent = state.followedIds.length;
+    }
+
+    // 會員自行選擇要秀出來的稱號（一次最多一個）
+    async function selectActiveTitle(titleName) {
+      state.member.activeTitle = titleName;
+      // 同步預覽模式後台名單
+      const mInAdmin = state.adminMembers.find(x => x.uid === currentUser.uid);
+      if (mInAdmin) mInAdmin.activeTitle = titleName;
+
+      renderMemberView();
+      showToast(titleName ? `🏅 已切換展示稱號：${titleName}` : "已隱藏會員卡上的稱號");
+
+      if (!IS_PREVIEW_MODE) {
+        try {
+          await fetch(GAS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "setActiveTitle",
+              uid: currentUser.uid,
+              activeTitle: titleName
+            })
+          });
+        } catch (e) {}
+      }
+    }
+
+    // 生日綁定（綁定後自動賦予 N 級並鎖定）
+    function openBirthdayModal() { document.getElementById("birthdayModal").classList.remove("hidden"); }
+    function closeBirthdayModal() { document.getElementById("birthdayModal").classList.add("hidden"); }
+
+    async function submitBirthday() {
+      const birthMonth = document.getElementById("birthMonth").value;
+      const birthDay = document.getElementById("birthDay").value;
+      const btn = document.getElementById("btnSubmitBirthday");
+      btn.disabled = true;
+      btn.textContent = "綁定中...";
+
+      if (IS_PREVIEW_MODE) {
+        state.member.birthMonth = birthMonth;
+        state.member.birthDay = birthDay;
+        if (!state.member.rank) state.member.rank = "N";
+        const adm = state.adminMembers.find(x => x.uid === currentUser.uid);
+        if (adm) { adm.birthMonth = birthMonth; adm.birthDay = birthDay; }
+        closeBirthdayModal();
+        renderMemberView();
+        showToast("🎉 生日綁定成功！已開啟 N 級會員卡（生日已鎖定）");
+        btn.disabled = false;
+        btn.textContent = "確認綁定並領取 N 級會員";
+        return;
+      }
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveBirthday",
+            uid: currentUser.uid,
+            displayName: currentUser.displayName,
+            pictureUrl: currentUser.pictureUrl,
+            birthMonth: birthMonth,
+            birthDay: birthDay
+          })
+        });
+        const data = await res.json();
+        showToast(data.message || "綁定完成！");
+        closeBirthdayModal();
+        await fetchStoreData();
+      } catch (e) {
+        showToast("綁定失敗，請稍後再試");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "確認綁定並領取 N 級會員";
+      }
+    }
+
+    // 互動點擊追蹤
+    function trackInteraction(type, targetId, targetTitle) {
+      if (IS_PREVIEW_MODE) {
+        state.adminStats.unshift({ time: new Date().toISOString(), uid: currentUser.uid, displayName: currentUser.displayName, type, targetTitle });
+        return;
+      }
+      fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "trackClick", uid: currentUser.uid, displayName: currentUser.displayName, type, targetId, targetTitle })
+      }).catch(() => {});
+    }
+
+    // ==================== 店長後台：鎖定驗證與分頁 ====================
+    function openAdminModal() {
+      document.getElementById("adminModal").classList.remove("hidden");
+      if (!state.adminPassword) {
+        document.getElementById("adminLockScreen").classList.remove("hidden");
+        document.getElementById("adminUnlockedArea").classList.add("hidden");
+        document.getElementById("adminAuthError").classList.add("hidden");
+        document.getElementById("adminPwdInput").value = "";
+        setTimeout(() => document.getElementById("adminPwdInput").focus(), 100);
+      }
+    }
+
+    function closeAdminModal() { document.getElementById("adminModal").classList.add("hidden"); }
+
+    function logoutAdmin() {
+      state.adminPassword = "";
+      document.getElementById("adminLockScreen").classList.remove("hidden");
+      document.getElementById("adminUnlockedArea").classList.add("hidden");
+      document.getElementById("adminHeaderSub").textContent = "請先驗證店長權限以存取後台";
+      showToast("🔒 已鎖定並登出店長後台");
+    }
+
+    async function verifyAdminLogin() {
+      const pwd = document.getElementById("adminPwdInput").value.trim();
+      const errEl = document.getElementById("adminAuthError");
+      if (!pwd) {
+        errEl.textContent = "請輸入管理密碼";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (IS_PREVIEW_MODE) {
+        if (pwd !== "xianlang888") {
+          errEl.textContent = "❌ 預覽模式密碼錯誤（預設：xianlang888）";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        state.adminPassword = pwd;
+        unlockAdminUI();
+        return;
+      }
+
+      const btn = document.getElementById("btnAdminLogin");
+      btn.disabled = true;
+      btn.textContent = "驗證中...";
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "verifyAdmin", password: pwd })
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          state.adminPassword = pwd;
+          unlockAdminUI();
+          await loadAdminBackendData();
+        } else {
+          errEl.textContent = "❌ " + (data.message || "管理員密碼錯誤");
+          errEl.classList.remove("hidden");
+        }
+      } catch (e) {
+        errEl.textContent = "❌ 無法連線至後端 API";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔓 驗證並進入後台";
+      }
+    }
+
+    function unlockAdminUI() {
+      document.getElementById("adminLockScreen").classList.add("hidden");
+      document.getElementById("adminUnlockedArea").classList.remove("hidden");
+      document.getElementById("adminHeaderSub").textContent = "店長權限已解鎖｜所有異動即時同步";
+      populateUIForm();
+      renderAdminProductList();
+      renderAdminPools();
+      renderAdminMemberList();
+      renderAdminLinkList();
+      renderAdminStats();
+    }
+
+    async function loadAdminBackendData() {
+      try {
+        const [mRes, sRes] = await Promise.all([
+          fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getMembers", password: state.adminPassword }) }),
+          fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getStats", password: state.adminPassword }) })
+        ]);
+        const mData = await mRes.json();
+        const sData = await sRes.json();
+        if (mData.status === "success") state.adminMembers = mData.members || [];
+        if (sData.status === "success") state.adminStats = sData.stats || [];
+        renderAdminMemberList();
+        renderAdminStats();
+      } catch (e) {}
+    }
+
+    function switchAdminTab(name) {
+      ["products", "members", "links", "ui", "stats"].forEach(t => {
+        document.getElementById(`apanel-${t}`).classList.add("hidden");
+        document.getElementById(`atab-${t}`).className = "admin-tab-btn py-2 rounded-lg text-slate-600";
+      });
+      document.getElementById(`apanel-${name}`).classList.remove("hidden");
+      document.getElementById(`atab-${name}`).className = "admin-tab-btn py-2 rounded-lg bg-slate-900 text-yellow-400";
+    }
+
+    // ==================== 後台 A：商品 CRUD ====================
+    function previewAdminImg(rawUrl) {
+      const wrap = document.getElementById("adminImgPreviewWrap");
+      const img = document.getElementById("adminImgPreview");
+      const status = document.getElementById("adminImgStatus");
+      const url = normalizeImageUrl(rawUrl);
+      if (!url) { wrap.classList.add("hidden"); return; }
+      wrap.classList.remove("hidden");
+      status.textContent = "圖片載入中...";
+      status.className = "text-[10px] mt-1 font-bold text-slate-500";
+      img.onload = () => { status.textContent = "✅ 圖片讀取成功"; status.className = "text-[10px] mt-1 font-bold text-emerald-600"; };
+      img.onerror = () => { status.textContent = "⚠️ 無法讀取此圖片網址（請確認是否設為公開連結）"; status.className = "text-[10px] mt-1 font-bold text-red-600"; };
+      img.src = url;
+    }
+
+    function resetProductForm() {
+      document.getElementById("editProdId").value = "";
+      document.getElementById("prodFormTitle").textContent = "➕ 發布最新商品貼文";
+      document.getElementById("btnSaveProd").textContent = "🚀 立即發布商品貼文";
+      document.getElementById("btnCancelEditProd").classList.add("hidden");
+      ["prodTitle", "prodDesc", "prodImg", "prodYt", "prodFormUrl", "prodDeadline"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("prodPinned").checked = false;
+      document.getElementById("adminImgPreviewWrap").classList.add("hidden");
+    }
+
+    function editProductInAdmin(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("editProdId").value = p.id;
+      document.getElementById("prodFormTitle").textContent = `✏️ 編輯商品：${p.title.slice(0, 14)}...`;
+      document.getElementById("btnSaveProd").textContent = "💾 儲存商品修改";
+      document.getElementById("btnCancelEditProd").classList.remove("hidden");
+      document.getElementById("prodCat").value = p.category || "卡牌預購";
+      document.getElementById("prodTitle").value = p.title || "";
+      document.getElementById("prodDesc").value = p.description || "";
+      document.getElementById("prodImg").value = p.imageUrl || "";
+      document.getElementById("prodYt").value = p.ytUrl || "";
+      document.getElementById("prodFormUrl").value = p.formUrl || "";
+      document.getElementById("prodDeadline").value = p.deadline ? String(p.deadline).slice(0, 10) : "";
+      document.getElementById("prodPinned").checked = !!p.pinned;
+      previewAdminImg(p.imageUrl || "");
+      document.getElementById("adminModal").scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function adminSaveProduct() {
+      const editId = document.getElementById("editProdId").value;
+      const title = document.getElementById("prodTitle").value.trim();
+      if (!title) return showToast("請填寫商品標題！");
+
+      const payload = {
+        action: editId ? "updateProduct" : "addProduct",
+        password: state.adminPassword,
+        id: editId,
+        category: document.getElementById("prodCat").value,
+        title,
+        description: document.getElementById("prodDesc").value,
+        imageUrl: document.getElementById("prodImg").value.trim(),
+        ytUrl: document.getElementById("prodYt").value.trim(),
+        formUrl: document.getElementById("prodFormUrl").value.trim(),
+        pinned: document.getElementById("prodPinned").checked,
+        deadline: document.getElementById("prodDeadline").value
+      };
+
+      if (IS_PREVIEW_MODE) {
+        if (editId) {
+          const idx = state.products.findIndex(x => x.id === editId);
+          if (idx > -1) state.products[idx] = { ...state.products[idx], ...payload };
+          showToast("✅ 商品已更新！");
+        } else {
+          state.products.unshift({ ...payload, id: "P" + Date.now(), createdAt: new Date().toISOString() });
+          showToast("🚀 商品已發布上架！");
+        }
+        resetProductForm();
+        renderProductFeed();
+        renderAdminProductList();
+        return;
+      }
+
+      const res = await fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      const data = await res.json();
+      showToast(data.message || "操作完成");
+      if (data.status === "success") {
+        resetProductForm();
+        await fetchStoreData();
+        renderAdminProductList();
+      }
+    }
+
+    async function adminTogglePin(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      const nextPin = !p.pinned;
+      if (IS_PREVIEW_MODE) {
+        p.pinned = nextPin;
+        renderProductFeed();
+        renderAdminProductList();
+        showToast(nextPin ? "📌 已設為置頂貼文" : "已取消置頂");
+        return;
+      }
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "togglePin", password: state.adminPassword, id, pinned: nextPin })
+      });
+      const data = await res.json();
+      showToast(data.message);
+      if (data.status === "success") { await fetchStoreData(); renderAdminProductList(); }
+    }
+
+    function adminDeleteProduct(id) {
+      customConfirm("確認下架商品", "確定要將此商品貼文從前台下架嗎？", async () => {
+        if (IS_PREVIEW_MODE) {
+          state.products = state.products.filter(x => x.id !== id);
+          renderProductFeed();
+          renderAdminProductList();
+          showToast("已下架商品");
+          return;
+        }
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "deleteProduct", password: state.adminPassword, id })
+        });
+        const data = await res.json();
+        showToast(data.message);
+        if (data.status === "success") { await fetchStoreData(); renderAdminProductList(); }
+      });
+    }
+
+    function renderAdminProductList() {
+      const box = document.getElementById("adminProdList");
+      if (!state.products.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">尚無商品</p>`;
+        return;
+      }
+      box.innerHTML = state.products.map(p => {
+        const dl = getDeadlineInfo(p.deadline);
+        return `
+          <div class="bg-white border rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1 flex-wrap">
+                ${p.pinned ? `<span class="text-[10px] bg-slate-900 text-yellow-400 px-1.5 py-0.5 rounded font-black">📌 置頂</span>` : ""}
+                ${dl ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${dl.badgeClass}">${dl.text}</span>` : ""}
+              </div>
+              <div class="text-xs font-bold text-slate-800 truncate mt-0.5">${escapeHtml(p.title)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="editProductInAdmin('${p.id}')" class="text-[11px] bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg font-bold">編輯</button>
+              <button onclick="adminTogglePin('${p.id}')" class="text-[11px] bg-yellow-100 hover:bg-yellow-200 px-2 py-1 rounded-lg font-bold">${p.pinned ? '取消置頂' : '置頂'}</button>
+              <button onclick="adminDeleteProduct('${p.id}')" class="text-[11px] bg-red-50 text-red-600 hover:bg-red-100 px-2 py-1 rounded-lg font-bold">下架</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== 後台 B：稱號庫、分眾 TAG 庫與會員等級維護 ====================
+    function getTagPool() {
+      return String(state.config["客戶標籤庫"] || "").split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function getTitlePool() {
+      return parseTitles(state.config["稱號庫"] || "");
+    }
+
+    function renderAdminPools() {
+      // 渲染稱號庫
+      const titles = getTitlePool();
+      document.getElementById("adminTitlePoolChips").innerHTML = titles.length
+        ? titles.map(t => `
+            <span class="inline-flex items-center space-x-1 bg-slate-800 border border-yellow-400/60 text-yellow-300 text-[11px] font-bold px-2.5 py-1 rounded-full">
+              <span>#${escapeHtml(t)}</span>
+              <button onclick="adminDeletePoolTitle('${escapeHtml(t)}')" class="text-slate-400 hover:text-red-400 ml-1">&times;</button>
+            </span>
+          `).join("")
+        : `<span class="text-[11px] text-slate-400">尚未建立任何稱號</span>`;
+
+      // 渲染分眾 TAG 庫
+      const tags = getTagPool();
+      document.getElementById("adminTagPoolChips").innerHTML = tags.map(t => `
+        <span class="inline-flex items-center space-x-1 bg-white border border-yellow-400 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-full">
+          <span>#${escapeHtml(t)}</span>
+          <button onclick="adminDeletePoolTag('${escapeHtml(t)}')" class="text-slate-400 hover:text-red-600 ml-1">&times;</button>
+        </span>
+      `).join("");
+
+      // 更新篩選下拉選單
+      const sel = document.getElementById("memTagFilter");
+      const prev = sel.value || "all";
+      sel.innerHTML = `<option value="all">全部標籤</option><option value="untagged">未上標籤</option>` +
+        tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join("");
+      sel.value = prev;
+    }
+
+    async function adminAddPoolTitle() {
+      const val = document.getElementById("newTitleInput").value.replace(/#/g, "").trim();
+      if (!val) return;
+      const list = getTitlePool();
+      if (!list.includes(val)) list.push(val);
+      const formatted = formatTitles(list);
+      state.config["稱號庫"] = formatted;
+      document.getElementById("newTitleInput").value = "";
+      renderAdminPools();
+      showToast(`🏅 已新增稱號：#${val}`);
+
+      if (!IS_PREVIEW_MODE) {
+        await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "updateTitlePool", password: state.adminPassword, titles: formatted })
+        });
+      }
+    }
+
+    async function adminDeletePoolTitle(target) {
+      const list = getTitlePool().filter(t => t !== target);
+      const formatted = formatTitles(list);
+      state.config["稱號庫"] = formatted;
+      renderAdminPools();
+      showToast(`已從稱號庫移除 #${target}`);
+
+      if (!IS_PREVIEW_MODE) {
+        await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "updateTitlePool", password: state.adminPassword, titles: formatted })
+        });
+      }
+    }
+
+    async function adminAddPoolTag() {
+      const val = document.getElementById("newTagInput").value.replace(/[,#]/g, "").trim();
+      if (!val) return;
+      const list = getTagPool();
+      if (!list.includes(val)) list.push(val);
+      const str = list.join(",");
+      state.config["客戶標籤庫"] = str;
+      document.getElementById("newTagInput").value = "";
+      renderAdminPools();
+      showToast(`🏷️ 已新增標籤：#${val}`);
+
+      if (!IS_PREVIEW_MODE) {
+        await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "updateTagPool", password: state.adminPassword, tags: str })
+        });
+      }
+    }
+
+    async function adminDeletePoolTag(target) {
+      const str = getTagPool().filter(t => t !== target).join(",");
+      state.config["客戶標籤庫"] = str;
+      renderAdminPools();
+      showToast(`已刪除標籤 #${target}`);
+
+      if (!IS_PREVIEW_MODE) {
+        await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "updateTagPool", password: state.adminPassword, tags: str })
+        });
+      }
+    }
+
+    function getFilteredAdminMembers() {
+      const q = (document.getElementById("memSearchInput").value || "").trim().toLowerCase();
+      const rankF = document.getElementById("memRankFilter").value;
+      const monthF = document.getElementById("memMonthFilter").value;
+      const tagF = document.getElementById("memTagFilter").value;
+
+      return state.adminMembers.filter(m => {
+        const mRank = m.rank || "N";
+        if (rankF !== "all" && mRank !== rankF) return false;
+        if (monthF !== "all" && String(m.birthMonth) !== String(monthF)) return false;
+        const mTags = String(m.tags || "").split(",").map(s => s.trim()).filter(Boolean);
+        if (tagF === "untagged" && mTags.length > 0) return false;
+        if (tagF !== "all" && tagF !== "untagged" && !mTags.includes(tagF)) return false;
+        if (q) {
+          const hay = `${m.displayName} ${m.note} ${m.titles} ${m.tags}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function filterThisMonthBirthday() {
+      const m = String(new Date().getMonth() + 1);
+      document.getElementById("memMonthFilter").value = m;
+      renderAdminMemberList();
+      showToast(`🎂 已篩選 ${m} 月壽星名單`);
+    }
+
+    function copyFilteredMembers() {
+      const list = getFilteredAdminMembers();
+      if (!list.length) return showToast("目前篩選名單為空");
+      const text = list.map(m => `[${m.rank || 'N'}] ${m.displayName}｜生日:${m.birthMonth || '-'}/${m.birthDay || '-'}｜稱號:${m.titles || '無'}｜標籤:${m.tags || '無'}`).join("\n");
+      copyTextToClipboard(text);
+    }
+
+    function renderAdminMemberList() {
+      const box = document.getElementById("adminMemberList");
+      const list = getFilteredAdminMembers();
+      if (!list.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">查無符合條件的會員資料</p>`;
+        return;
+      }
+      box.innerHTML = list.map(m => {
+        const rk = RANK_META[m.rank] ? m.rank : "N";
+        const owned = parseTitles(m.titles);
+        const tags = String(m.tags || "").split(",").map(s => s.trim()).filter(Boolean);
+        return `
+          <div class="bg-white border-2 border-slate-200 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center space-x-2 min-w-0">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center font-black text-[11px] shrink-0 ${RANK_META[rk].badgeClass}">${rk}</span>
+                <div class="min-w-0">
+                  <div class="font-black text-xs text-slate-900 truncate">${escapeHtml(m.displayName)}</div>
+                  <div class="text-[10px] text-slate-500">🎂 ${m.birthMonth ? `${m.birthMonth}月${m.birthDay}日` : '未綁定'} ${m.activeTitle ? `｜展示中：🏅${escapeHtml(m.activeTitle)}` : ''}</div>
+                </div>
+              </div>
+              <button onclick="openEditMemberModal('${escapeHtml(m.uid)}')" class="bg-slate-900 text-yellow-400 font-bold text-[11px] px-2.5 py-1.5 rounded-xl shrink-0">
+                🏅 等級/稱號
+              </button>
+            </div>
+            ${owned.length ? `
+              <div class="flex flex-wrap gap-1">
+                ${owned.map(t => `<span class="text-[10px] bg-slate-900 text-yellow-300 font-bold px-2 py-0.5 rounded-md">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+            ` : ""}
+            ${tags.length ? `
+              <div class="flex flex-wrap gap-1">
+                ${tags.map(t => `<span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold px-2 py-0.5 rounded-full">${escapeHtml(t)}</span>`).join("")}
+              </div>
+            ` : ""}
+            ${m.note ? `<p class="text-[10px] text-slate-400">📝 ${escapeHtml(m.note)}</p>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 開啟單一會員編輯視窗
+    function openEditMemberModal(uid) {
+      const m = state.adminMembers.find(x => x.uid === uid);
+      if (!m) return;
+      document.getElementById("emUid").value = m.uid;
+      document.getElementById("emDisplayName").textContent = `${m.displayName} (${m.uid})`;
+      selectEditRank(RANK_META[m.rank] ? m.rank : "N");
+      document.getElementById("emTitlesInput").value = m.titles || "";
+      document.getElementById("emBirthMonth").value = m.birthMonth || "";
+      syncDaysDropdown("emBirthMonth", "emBirthDay", m.birthDay);
+      document.getElementById("emTagsInput").value = m.tags || "";
+      document.getElementById("emNote").value = m.note || "";
+
+      // 渲染稱號庫快選鈕
+      const poolTitles = getTitlePool();
+      document.getElementById("emTitleQuickChips").innerHTML = poolTitles.map(t => `
+        <button type="button" onclick="toggleQuickTitle('${escapeHtml(t)}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-yellow-200 border border-slate-300 text-slate-800">
+          +#${escapeHtml(t)}
+        </button>
+      `).join("");
+
+      // 渲染標籤庫快選鈕
+      const poolTags = getTagPool();
+      document.getElementById("emTagQuickChips").innerHTML = poolTags.map(t => `
+        <button type="button" onclick="toggleQuickTag('${escapeHtml(t)}')" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800">
+          +${escapeHtml(t)}
+        </button>
+      `).join("");
+
+      document.getElementById("editMemberModal").classList.remove("hidden");
+    }
+
+    function closeEditMemberModal() { document.getElementById("editMemberModal").classList.add("hidden"); }
+
+    function selectEditRank(rk) {
+      document.getElementById("emRank").value = rk;
+      document.querySelectorAll(".erank-btn").forEach(btn => {
+        if (btn.dataset.erank === rk) {
+          btn.className = `erank-btn py-2 rounded-xl text-xs font-black ${RANK_META[rk].badgeClass}`;
+        } else {
+          btn.className = "erank-btn py-2 rounded-xl text-xs font-black border-2 border-slate-200 bg-slate-50 text-slate-500";
+        }
+      });
+    }
+
+    function toggleQuickTitle(title) {
+      const inp = document.getElementById("emTitlesInput");
+      let list = parseTitles(inp.value);
+      if (list.includes(title)) list = list.filter(x => x !== title);
+      else list.push(title);
+      inp.value = formatTitles(list);
+    }
+
+    function toggleQuickTag(tag) {
+      const inp = document.getElementById("emTagsInput");
+      let list = String(inp.value).split(",").map(s => s.trim()).filter(Boolean);
+      if (list.includes(tag)) list = list.filter(x => x !== tag);
+      else list.push(tag);
+      inp.value = list.join(",");
+    }
+
+    async function adminSaveMemberEdit() {
+      const uid = document.getElementById("emUid").value;
+      const rank = document.getElementById("emRank").value;
+      const titles = formatTitles(parseTitles(document.getElementById("emTitlesInput").value));
+      const birthMonth = document.getElementById("emBirthMonth").value;
+      const birthDay = document.getElementById("emBirthDay").value;
+      const tags = document.getElementById("emTagsInput").value.trim();
+      const note = document.getElementById("emNote").value.trim();
+
+      if (IS_PREVIEW_MODE) {
+        const m = state.adminMembers.find(x => x.uid === uid);
+        if (m) {
+          m.rank = rank;
+          m.titles = titles;
+          m.birthMonth = birthMonth;
+          m.birthDay = birthDay;
+          m.tags = tags;
+          m.note = note;
+          if (!parseTitles(titles).includes(m.activeTitle)) m.activeTitle = "";
+        }
+        if (uid === currentUser.uid) {
+          state.member = { ...state.member, rank, titles, birthMonth, birthDay };
+          if (!parseTitles(titles).includes(state.member.activeTitle)) state.member.activeTitle = "";
+          renderMemberView();
+        }
+        renderAdminMemberList();
+        closeEditMemberModal();
+        showToast(`✅ 已更新會員等級 (${rank}) 與稱號！`);
+        return;
+      }
+
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "updateMemberAdmin",
+          password: state.adminPassword,
+          uid, rank, titles, birthMonth, birthDay, tags, note
+        })
+      });
+      const data = await res.json();
+      showToast(data.message || "會員資料已更新");
+      if (data.status === "success") {
+        closeEditMemberModal();
+        await loadAdminBackendData();
+        await fetchStoreData();
+      }
+    }
+
+    // ==================== 後台 C：相關連結管理 ====================
+    function renderAdminLinkList() {
+      const box = document.getElementById("adminLinkList");
+      box.innerHTML = state.links.map(l => `
+        <div class="bg-white border rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(l.icon)} ${escapeHtml(l.title)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(l.url)}</div>
+          </div>
+          <button onclick="adminDeleteLink('${l.id}')" class="text-[11px] bg-red-50 text-red-600 px-2.5 py-1 rounded-lg font-bold shrink-0">刪除</button>
+        </div>
+      `).join("");
+    }
+
+    async function adminAddLink() {
+      const title = document.getElementById("linkTitle").value.trim();
+      const url = document.getElementById("linkUrl").value.trim();
+      if (!title || !url) return showToast("請填寫連結標題與網址");
+      const item = {
+        id: "L" + Date.now(),
+        icon: document.getElementById("linkIcon").value.trim() || "🔗",
+        title,
+        subtitle: document.getElementById("linkSubtitle").value.trim(),
+        url
+      };
+      if (IS_PREVIEW_MODE) {
+        state.links.push(item);
+        ["linkTitle", "linkSubtitle", "linkUrl"].forEach(id => document.getElementById(id).value = "");
+        renderLinksView();
+        renderAdminLinkList();
+        showToast("🔗 已新增相關連結");
+        return;
+      }
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "addLink", password: state.adminPassword, ...item })
+      });
+      const data = await res.json();
+      showToast(data.message);
+      if (data.status === "success") {
+        ["linkTitle", "linkSubtitle", "linkUrl"].forEach(id => document.getElementById(id).value = "");
+        await fetchStoreData();
+        renderAdminLinkList();
+      }
+    }
+
+    function adminDeleteLink(id) {
+      customConfirm("刪除連結", "確定要刪除此服務連結嗎？", async () => {
+        if (IS_PREVIEW_MODE) {
+          state.links = state.links.filter(x => x.id !== id);
+          renderLinksView();
+          renderAdminLinkList();
+          showToast("已刪除連結");
+          return;
+        }
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "deleteLink", password: state.adminPassword, id })
+        });
+        const data = await res.json();
+        showToast(data.message);
+        if (data.status === "success") { await fetchStoreData(); renderAdminLinkList(); }
+      });
+    }
+
+    // ==================== 後台 D：UI 視覺維護 ====================
+    function populateUIForm() {
+      const c = state.config;
+      document.getElementById("uiEditTitle").value = c["店鋪主標題"] || "閒狼小鋪";
+      document.getElementById("uiEditSubtitle").value = c["店鋪副標題"] || "";
+      document.getElementById("uiEditLogo").value = c["LOGO圖片網址"] || "./logo.png";
+      document.getElementById("uiEditBannerUrl").value = c["置頂活動貼圖網址"] || "";
+      document.getElementById("uiEditBannerText").value = c["置頂活動公告文字"] || "";
+      document.getElementById("uiColorYellow").value = c["主視覺黃色"] || "#FACC15";
+      document.getElementById("uiColorBlack").value = c["深色底色"] || "#0F172A";
+      document.getElementById("uiColorGreen").value = c["點綴綠色"] || "#16A34A";
+    }
+
+    async function adminSaveUI() {
+      const updates = {
+        "店鋪主標題": document.getElementById("uiEditTitle").value.trim(),
+        "店鋪副標題": document.getElementById("uiEditSubtitle").value.trim(),
+        "LOGO圖片網址": document.getElementById("uiEditLogo").value.trim(),
+        "置頂活動貼圖網址": document.getElementById("uiEditBannerUrl").value.trim(),
+        "置頂活動公告文字": document.getElementById("uiEditBannerText").value.trim(),
+        "主視覺黃色": document.getElementById("uiColorYellow").value,
+        "深色底色": document.getElementById("uiColorBlack").value,
+        "點綴綠色": document.getElementById("uiColorGreen").value
+      };
+      state.config = { ...state.config, ...updates };
+      applyUITheme();
+
+      if (IS_PREVIEW_MODE) {
+        showToast("🎨 官網視覺設定已套用！");
+        return;
+      }
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "updateUI", password: state.adminPassword, config: updates })
+      });
+      const data = await res.json();
+      showToast(data.message || "UI 設定已儲存");
+    }
+
+    // ==================== 後台 E：點擊數據統計 ====================
+    function renderAdminStats() {
+      const f = document.getElementById("statsTypeFilter").value;
+      const list = f === "all" ? state.adminStats : state.adminStats.filter(s => s.type === f);
+
+      // 熱門排行統計
+      const counts = {};
+      list.forEach(s => { counts[s.targetTitle] = (counts[s.targetTitle] || 0) + 1; });
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+      document.getElementById("adminStatsSummary").innerHTML = `
+        <div class="font-black text-yellow-400">🔥 熱門點擊排行（共 ${list.length} 筆互動）</div>
+        ${top.length ? top.map(([title, cnt], i) => `<div class="truncate text-slate-200">${i + 1}. ${escapeHtml(title)} <span class="text-emerald-400 font-black">(${cnt}次)</span></div>`).join("") : `<div class="text-slate-400">尚無點擊資料</div>`}
+      `;
+
+      document.getElementById("adminStatsList").innerHTML = list.slice(0, 40).map(s => `
+        <div class="bg-white border rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${escapeHtml(s.displayName)} <span class="text-[10px] bg-yellow-100 px-1.5 py-0.5 rounded">${escapeHtml(s.type)}</span></div>
+            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(s.targetTitle)}</div>
+          </div>
+          <span class="text-[10px] text-slate-400 shrink-0">${new Date(s.time).toLocaleDateString()}</span>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
