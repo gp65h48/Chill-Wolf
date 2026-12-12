@@ -303,7 +303,7 @@
         <span class="text-[11px] mt-1">相關連結</span>
       </button>
       <button id="navMember" onclick="switchMainTab('member')" class="py-2.5 flex flex-col items-center justify-center text-slate-600 font-bold transition">
-        <span class="text-lg leading-none">🪪</span>
+        <span class="text-lg leading-none">🎂</span>
         <span class="text-[11px] mt-1">會員中心</span>
       </button>
     </div>
@@ -669,7 +669,7 @@
       N:   { label: "N 級冒險者",   badgeClass: "rank-badge-N",   cardGlow: "" },
       R:   { label: "R 級精英玩家", badgeClass: "rank-badge-R",   cardGlow: "" },
       SR:  { label: "SR 級資深決鬥者", badgeClass: "rank-badge-SR", cardGlow: "" },
-      SSR: { label: "SSR 級傳奇大師", badgeClass: "rank-badge-SSR", cardGlow: "card-glow-SSR" },
+      SSR: { label: "SSR 級傳奇收藏家", badgeClass: "rank-badge-SSR", cardGlow: "card-glow-SSR" },
       UR:  { label: "UR 級閒狼至尊", badgeClass: "rank-badge-UR",  cardGlow: "card-glow-UR" }
     };
 
@@ -685,7 +685,7 @@
         "店鋪主標題": "閒狼小鋪",
         "店鋪副標題": "Chill-Wolf Store｜官方微官網",
         "LOGO圖片網址": "./logo.png",
-        "置頂活動貼圖網址": "",
+        "置頂活動貼圖網址": "https://images.unsplash.com/photo-1613771404721-1f92d799e49f?auto=format&fit=crop&w=1000&q=80",
         "置頂活動公告文字": "🎉 歡迎來到閒狼小鋪！綁定生日領取 N 級會員卡，參加店內賽事解鎖專屬稱號與 UR 晉升！",
         "主視覺黃色": "#FACC15",
         "深色底色": "#0F172A",
@@ -929,7 +929,40 @@
     }
 
     // ==================== 初始化啟動 ====================
-    window.onload = async function () {
+    const CACHE_KEY = "chillwolf_liff_cache_v25";
+
+    // 從手機本機快取瞬間還原畫面（達成 0.1 秒秒開，背景再同步最新資料）
+    function loadFromCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (cached.config) state.config = { ...state.config, ...cached.config };
+        if (cached.products) state.products = cached.products;
+        if (cached.links) state.links = cached.links;
+        if (cached.followedIds) state.followedIds = cached.followedIds;
+        if (cached.member) state.member = cached.member;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function saveToCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          config: state.config,
+          products: state.products,
+          links: state.links,
+          followedIds: state.followedIds,
+          member: state.member,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    // 改用 DOMContentLoaded 提早啟動，不等待外部字體與圖片載完
+    document.addEventListener("DOMContentLoaded", async function () {
       syncDaysDropdown("birthMonth", "birthDay", 1);
       syncDaysDropdown("emBirthMonth", "emBirthDay", 1);
 
@@ -940,10 +973,18 @@
         return;
       }
 
-      document.getElementById("loadingSpinner").classList.remove("hidden");
+      // 若有快取先立即渲染畫面，無快取（首次開啟）才顯示讀取轉圈圈
+      const hasCache = loadFromCache();
+      if (hasCache) {
+        applyUITheme();
+        renderAllFrontend();
+      } else {
+        document.getElementById("loadingSpinner").classList.remove("hidden");
+      }
+
       await initLIFF();
       await fetchStoreData();
-    };
+    });
 
     async function initLIFF() {
       if (!LIFF_ID || LIFF_ID.includes("請填入")) return;
@@ -982,6 +1023,7 @@
           };
           applyUITheme();
           renderAllFrontend();
+          saveToCache();
         }
       } catch (err) {
         showToast("無法連線至後端 API，請檢查 GAS 部署權限");
@@ -1118,7 +1160,7 @@
             <!-- 商品圖片 + 右上角截止倒數徽章 -->
             ${imgUrl ? `
               <div class="relative bg-slate-900 cursor-pointer" onclick="trackInteraction('瀏覽商品圖片', '${item.id}', '${escapeHtml(item.title)}')">
-                <img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" alt="${escapeHtml(item.title)}" class="w-full max-h-80 object-cover ${dl && dl.expired ? 'opacity-60 grayscale-[40%]' : ''}"
+                <img src="${escapeHtml(imgUrl)}" loading="lazy" referrerpolicy="no-referrer" alt="${escapeHtml(item.title)}" class="w-full max-h-80 object-cover ${dl && dl.expired ? 'opacity-60 grayscale-[40%]' : ''}"
                      onerror="this.parentElement.style.display='none'">
                 ${dl ? `
                   <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl text-[11px] font-black ${dl.badgeClass}">
